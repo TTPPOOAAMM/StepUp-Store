@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StepUp — Управление заказами и продажами обуви</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @media print {
+        header, .no-print { display: none !important; }
+        body { background: #ffffff !important; }
+        main { max-width: 100% !important; padding: 0 !important; }
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
