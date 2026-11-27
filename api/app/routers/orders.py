@@ -114,10 +114,20 @@ def get_order_dictionaries():
         delivery_methods = cur.fetchall()
         cur.execute("SELECT * FROM order_statuses ORDER BY status_id")
         statuses = cur.fetchall()
+        cur.execute(
+            """
+            SELECT pickup_point_id, code, city, address, work_hours, delivery_days_min, delivery_days_max
+            FROM pickup_points
+            WHERE is_active = TRUE
+            ORDER BY city, code
+            """
+        )
+        pickup_points = cur.fetchall()
     return {
         "payment_methods": payment_methods,
         "delivery_methods": delivery_methods,
         "statuses": statuses,
+        "pickup_points": pickup_points,
     }
 
 @router.post("/orders", status_code=201)
@@ -163,15 +173,77 @@ def list_orders(
     if status_code:
         conditions.append("status_code = %s")
         params.append(status_code)
-    if search:
-        conditions.append("(customer_name ILIKE %s OR customer_email ILIKE %s OR CAST(order_id AS TEXT) = %s)")
-        like = f"%{search.strip()}%"
-        params.extend([like, like, search.strip()])
+    if search and search.strip():
+        q = search.strip()
+        like = f"%{q}%"
+        clean_id = q.lstrip("#")
+        conditions.append(
+            """(
+                customer_name ILIKE %s
+                OR customer_email ILIKE %s
+                OR CAST(order_id AS TEXT) = %s
+                OR EXISTS (
+                    SELECT 1
+                    FROM order_items oi
+                    JOIN product_variants pv ON pv.variant_id = oi.variant_id
+                    JOIN products p ON p.product_id = pv.product_id
+                    JOIN categories c ON c.category_id = p.category_id
+                    JOIN brands b ON b.brand_id = p.brand_id
+                    WHERE oi.order_id = v_order_details.order_id
+                      AND (
+                          p.name ILIKE %s
+                          OR p.description ILIKE %s
+                          OR c.name ILIKE %s
+                          OR b.name ILIKE %s
+                          OR pv.sku ILIKE %s
+                          OR pv.color ILIKE %s
+                      )
+                )
+            )"""
+        )
+        params.extend([like, like, clean_id, like, like, like, like, like, like])
 
     sql = f"SELECT * FROM v_order_details WHERE {' AND '.join(conditions)} ORDER BY created_at DESC"
     with get_db() as conn, conn.cursor() as cur:
         cur.execute(sql, params)
-        return cur.fetchall()
+        orders_list = cur.fetchall()
+        if not orders_list:
+            return []
+
+        order_ids = [o["order_id"] for o in orders_list]
+        cur.execute(
+            """
+            SELECT
+                oi.order_id,
+                oi.order_item_id,
+                oi.variant_id,
+                oi.quantity,
+                oi.unit_price,
+                pv.sku,
+                pv.size_eu,
+                pv.color,
+                p.product_id,
+                p.name AS product_name,
+                p.image_url,
+                b.name AS brand_name,
+                c.name AS category_name
+            FROM order_items oi
+            JOIN product_variants pv ON pv.variant_id = oi.variant_id
+            JOIN products p ON p.product_id = pv.product_id
+            JOIN brands b ON b.brand_id = p.brand_id
+            JOIN categories c ON c.category_id = p.category_id
+            WHERE oi.order_id = ANY(%s)
+            ORDER BY oi.order_item_id ASC
+            """,
+            (order_ids,),
+        )
+        items_by_order = {}
+        for item in cur.fetchall():
+            items_by_order.setdefault(item["order_id"], []).append(item)
+
+        for o in orders_list:
+            o["items"] = items_by_order.get(o["order_id"], [])
+        return orders_list
 
 @router.get("/orders/{order_id}")
 def get_order_detail(order_id: int, user: dict = Depends(get_current_user)):
@@ -201,13 +273,16 @@ def get_order_detail(order_id: int, user: dict = Depends(get_current_user)):
             SELECT
                 oi.order_item_id, oi.variant_id, oi.quantity, oi.unit_price,
                 pv.sku, pv.size_eu, pv.color,
-                p.product_id, p.name AS product_name, b.name AS brand_name,
+                p.product_id, p.name AS product_name, p.image_url,
+                b.name AS brand_name, c.name AS category_name,
                 COALESCE((SELECT SUM(r.quantity) FROM returns r WHERE r.order_item_id = oi.order_item_id), 0) AS returned_qty
             FROM order_items oi
             JOIN product_variants pv ON pv.variant_id = oi.variant_id
             JOIN products p ON p.product_id = pv.product_id
             JOIN brands b ON b.brand_id = p.brand_id
+            JOIN categories c ON c.category_id = p.category_id
             WHERE oi.order_id = %s
+            ORDER BY oi.order_item_id ASC
             """,
             (order_id,),
         )

@@ -17,6 +17,26 @@ export const ORDER_STEPS = [
 export const FALLBACK_SHOE_IMG =
   'https://placehold.co/600x400/1e293b/ffffff?text=StepUp+Shoes';
 
+export function formatDeliveryDaysLabel(daysMin, daysMax) {
+  const min = Number(daysMin ?? 1);
+  const max = Number(daysMax ?? 3);
+  if (min === max) {
+    return `${min} ${min === 1 ? 'день' : min < 5 ? 'дня' : 'дней'}`;
+  }
+  return `${min}–${max} ${max < 5 ? 'дня' : 'дней'}`;
+}
+
+export function formatDeliveryWindow(baseDate, daysMin, daysMax) {
+  const startBase = baseDate ? new Date(baseDate) : new Date();
+  if (Number.isNaN(startBase.getTime())) return '';
+  const min = Number(daysMin ?? 1);
+  const max = Number(daysMax ?? 3);
+  const from = new Date(startBase.getTime() + min * 86400000);
+  const to = new Date(startBase.getTime() + max * 86400000);
+  const fmt = (d) => d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+  return min === max ? fmt(from) : `${fmt(from)} – ${fmt(to)}`;
+}
+
 export function exportChartToPng(containerEl, filename = 'chart.png') {
   if (!containerEl) return;
   const svg = containerEl.querySelector('.recharts-wrapper > svg.recharts-surface');

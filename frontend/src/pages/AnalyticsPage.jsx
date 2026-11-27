@@ -34,12 +34,12 @@ export default function AnalyticsPage({ notify }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border no-print">
-        <div className="flex items-center gap-2">
-          <input type="date" className="border rounded-lg px-3 py-1.5 text-sm" value={dates.date_from} onChange={(e) => setDates({ ...dates, date_from: e.target.value })} />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <input type="date" className="border rounded-lg px-3 py-1.5 text-sm flex-1 sm:flex-initial" value={dates.date_from} onChange={(e) => setDates({ ...dates, date_from: e.target.value })} />
           <span className="text-slate-400">—</span>
-          <input type="date" className="border rounded-lg px-3 py-1.5 text-sm" value={dates.date_to} onChange={(e) => setDates({ ...dates, date_to: e.target.value })} />
+          <input type="date" className="border rounded-lg px-3 py-1.5 text-sm flex-1 sm:flex-initial" value={dates.date_to} onChange={(e) => setDates({ ...dates, date_to: e.target.value })} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button
             onClick={() => window.print()}
             className="bg-white border hover:bg-slate-50 px-3.5 py-2 rounded-lg text-sm flex items-center gap-1.5"
@@ -55,7 +55,7 @@ export default function AnalyticsPage({ notify }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           ['Чистая выручка', `${Number(data.kpi.net_revenue).toLocaleString('ru-RU')} ₽`],
           ['Заказов', data.kpi.total_orders],
@@ -64,7 +64,7 @@ export default function AnalyticsPage({ notify }) {
         ].map(([label, val]) => (
           <div key={label} className="bg-white p-4 rounded-xl border shadow-xs">
             <div className="text-xs text-slate-500">{label}</div>
-            <div className="text-2xl font-bold mt-1">{val}</div>
+            <div className="text-xl sm:text-2xl font-bold mt-1">{val}</div>
           </div>
         ))}
       </div>
@@ -125,15 +125,53 @@ export default function AnalyticsPage({ notify }) {
         </div>
 
         <div className="bg-white p-5 rounded-xl border">
-          <h3 className="font-semibold mb-4">Топ продаваемых моделей</h3>
-          <div className="space-y-2 text-sm">
-            {data.top_products.map((p, idx) => (
-              <div key={p.name} className="flex justify-between border-b pb-2">
-                <span>{idx + 1}. {p.name} ({p.pairs_sold} пар)</span>
-                <span className="font-semibold">{Number(p.revenue).toLocaleString('ru-RU')} ₽</span>
-              </div>
-            ))}
+          <div className="flex justify-between items-center gap-2 mb-4">
+            <h3 className="font-semibold">Топ продаваемых моделей</h3>
+            <span className="text-xs text-slate-400">Топ-7</span>
           </div>
+          {data.top_products.length === 0 ? (
+            <div className="text-sm text-slate-500">Нет данных о продажах за выбранный период.</div>
+          ) : (
+            <div className="space-y-2 text-sm">
+              {data.top_products.map((p, idx) => (
+                <div key={p.name} className="flex justify-between items-center gap-3 border-b pb-2">
+                  <span className="min-w-0 truncate">{idx + 1}. {p.name} <span className="text-slate-500">({p.pairs_sold} пар)</span></span>
+                  <span className="font-semibold shrink-0">{Number(p.revenue).toLocaleString('ru-RU')} ₽</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border lg:col-span-2">
+          <div className="flex justify-between items-center gap-2 mb-4">
+            <h3 className="font-semibold">Топ непродаваемых товаров</h3>
+            <span className="text-xs text-slate-400">Топ-7 с минимальными продажами</span>
+          </div>
+          {!data.least_selling_products || data.least_selling_products.length === 0 ? (
+            <div className="text-sm text-slate-500">Нет активных товаров в каталоге.</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+              {data.least_selling_products.map((p, idx) => (
+                <div key={p.product_id} className="flex justify-between items-center gap-3 border-b pb-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">
+                      {idx + 1}. {p.brand_name} {p.name}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {p.category_name} · на складе: {p.total_stock} шт.
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className={`font-semibold ${Number(p.pairs_sold) === 0 ? 'text-rose-600' : 'text-slate-700'}`}>
+                      {p.pairs_sold} пар
+                    </div>
+                    <div className="text-xs text-slate-400">{Number(p.revenue).toLocaleString('ru-RU')} ₽</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

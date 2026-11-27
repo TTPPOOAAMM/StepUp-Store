@@ -9,7 +9,13 @@ from app.core.security import (
     send_audit_log,
     verify_password,
 )
-from app.schemas import ChangePasswordRequest, LoginRequest, ProfileUpdateRequest, RegisterRequest
+from app.schemas import (
+    ChangeEmailRequest,
+    ChangePasswordRequest,
+    LoginRequest,
+    ProfileUpdateRequest,
+    RegisterRequest,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["Авторизация и профиль"])
 
@@ -165,3 +171,56 @@ def change_password(
         )
     bg.add_task(send_audit_log, "PASSWORD_CHANGED", user["user_id"], "users", user["user_id"], None, request)
     return {"message": "Пароль успешно изменен"}
+
+
+@router.put("/email")
+def change_email(
+    data: ChangeEmailRequest,
+    request: Request,
+    bg: BackgroundTasks,
+    user: dict = Depends(get_current_user),
+):
+    new_email = data.new_email.lower().strip()
+    if new_email == user["email"].lower():
+        raise HTTPException(status_code=400, detail="Новый email совпадает с текущим")
+
+    with get_db(actor_id=user["user_id"]) as conn, conn.cursor() as cur:
+        cur.execute("SELECT password_hash, first_name, last_name FROM users WHERE user_id = %s", (user["user_id"],))
+        row = cur.fetchone()
+        if not row or not verify_password(data.password, row["password_hash"]):
+            raise HTTPException(status_code=400, detail="Текущий пароль указан неверно")
+
+        cur.execute(
+            "SELECT user_id FROM users WHERE email = %s AND user_id <> %s",
+            (new_email, user["user_id"]),
+        )
+        if cur.fetchone():
+            raise HTTPException(status_code=409, detail="Пользователь с таким email уже существует")
+
+        cur.execute(
+            "UPDATE users SET email = %s WHERE user_id = %s",
+            (new_email, user["user_id"]),
+        )
+
+    token = create_access_token(user["user_id"], user["role_name"], new_email)
+    bg.add_task(
+        send_audit_log,
+        "EMAIL_CHANGED",
+        user["user_id"],
+        "users",
+        user["user_id"],
+        {"old_email": user["email"], "new_email": new_email},
+        request,
+    )
+    return {
+        "message": "Почта успешно изменена",
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "user_id": user["user_id"],
+            "email": new_email,
+            "first_name": row["first_name"],
+            "last_name": row["last_name"],
+            "role_name": user["role_name"],
+        },
+    }

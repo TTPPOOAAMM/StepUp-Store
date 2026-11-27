@@ -94,7 +94,20 @@ CREATE TABLE payment_methods (
 CREATE TABLE delivery_methods (
     delivery_method_id SMALLSERIAL PRIMARY KEY,
     name               VARCHAR(80) NOT NULL UNIQUE,
-    delivery_cost      NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (delivery_cost >= 0)
+    delivery_cost      NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (delivery_cost >= 0),
+    estimated_days_min SMALLINT NOT NULL DEFAULT 1 CHECK (estimated_days_min >= 0),
+    estimated_days_max SMALLINT NOT NULL DEFAULT 3 CHECK (estimated_days_max >= estimated_days_min)
+);
+
+CREATE TABLE pickup_points (
+    pickup_point_id   SERIAL PRIMARY KEY,
+    code              VARCHAR(30) NOT NULL UNIQUE,
+    city              VARCHAR(80) NOT NULL,
+    address           VARCHAR(255) NOT NULL,
+    work_hours        VARCHAR(100) NOT NULL DEFAULT 'Ежедневно 09:00–21:00',
+    delivery_days_min SMALLINT NOT NULL DEFAULT 2 CHECK (delivery_days_min >= 0),
+    delivery_days_max SMALLINT NOT NULL DEFAULT 4 CHECK (delivery_days_max >= delivery_days_min),
+    is_active         BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE orders (

@@ -32,6 +32,11 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=6, max_length=100)
 
 
+class ChangeEmailRequest(BaseModel):
+    new_email: EmailStr
+    password: str
+
+
 class CategoryCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     description: Optional[str] = None

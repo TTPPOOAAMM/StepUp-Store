@@ -111,8 +111,8 @@ export default function AdminPage({ notify }) {
 
       {tab === 'users' && (
         <div className="space-y-3">
-          <div className="bg-white p-3 rounded-xl border flex flex-wrap gap-3">
-            <div className="relative flex-1 min-w-[220px]">
+          <div className="bg-white p-3 rounded-xl border flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1 min-w-0">
               <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
               <input
                 placeholder="Поиск по ФИО или email..."
@@ -130,7 +130,7 @@ export default function AdminPage({ notify }) {
           </div>
 
           <div className="bg-white rounded-xl border overflow-x-auto">
-            <table className="w-full text-sm text-left">
+            <table className="w-full min-w-[580px] text-sm text-left">
               <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500">
                 <tr>
                   <th className="p-3">ID</th>
@@ -174,8 +174,8 @@ export default function AdminPage({ notify }) {
 
       {tab === 'logs' && (
         <div className="space-y-3">
-          <div className="bg-white p-3 rounded-xl border flex flex-wrap gap-3">
-            <div className="relative flex-1 min-w-[220px]">
+          <div className="bg-white p-3 rounded-xl border flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1 min-w-0">
               <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
               <input
                 placeholder="Фильтр по событию (LOGIN, ORDER, DB_UPDATE, BACKUP...)"
@@ -192,7 +192,7 @@ export default function AdminPage({ notify }) {
           </div>
 
           <div className="bg-white rounded-xl border overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full min-w-[680px] text-xs text-left">
               <thead className="bg-slate-50 border-b uppercase text-slate-500">
                 <tr>
                   <th className="p-2.5">Время</th>
@@ -242,15 +242,15 @@ export default function AdminPage({ notify }) {
 
           <div className="bg-white rounded-xl border divide-y text-sm">
             {backups.map((b) => (
-              <div key={b.backup_id} className="p-3 flex justify-between items-center">
-                <div>
-                  <div className="font-mono font-medium">{b.file_name}</div>
+              <div key={b.backup_id} className="p-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                <div className="min-w-0">
+                  <div className="font-mono font-medium break-all">{b.file_name}</div>
                   <div className="text-xs text-slate-500">
                     {new Date(b.created_at).toLocaleString('ru-RU')} · {(b.file_size_bytes / 1024).toFixed(1)} КБ · {b.status}
                   </div>
                 </div>
                 {b.status === 'success' && (
-                  <button onClick={() => apiDownload(`/api/admin/backups/${b.file_name}/download`, b.file_name)} className="text-indigo-600 text-xs hover:underline">
+                  <button onClick={() => apiDownload(`/api/admin/backups/${b.file_name}/download`, b.file_name)} className="text-indigo-600 text-xs hover:underline self-start sm:self-auto shrink-0">
                     Скачать
                   </button>
                 )}
@@ -264,7 +264,7 @@ export default function AdminPage({ notify }) {
         <div className="bg-white p-4 rounded-xl border space-y-3">
           {settingsList.map((s) => (
             <div key={s.setting_key} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
-              <div>
+              <div className="min-w-0">
                 <div className="font-mono text-sm font-semibold">{s.setting_key}</div>
                 <div className="text-xs text-slate-500">{s.description}</div>
               </div>
@@ -278,7 +278,7 @@ export default function AdminPage({ notify }) {
                     .then(() => notify('Настройка сохранена'))
                     .catch((err) => notify(err.message, 'error'))
                 }
-                className="border rounded-lg px-3 py-1.5 text-sm w-64"
+                className="border rounded-lg px-3 py-1.5 text-sm w-full sm:w-64"
               />
             </div>
           ))}

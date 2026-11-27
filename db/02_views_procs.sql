@@ -95,7 +95,9 @@ SELECT
     o.total_amount,
     COALESCE(oi.items_count, 0) AS total_pairs,
     o.created_at,
-    o.updated_at
+    o.updated_at,
+    dm.estimated_days_min,
+    dm.estimated_days_max
 FROM orders o
 JOIN users u ON u.user_id = o.user_id
 LEFT JOIN users m ON m.user_id = o.manager_id

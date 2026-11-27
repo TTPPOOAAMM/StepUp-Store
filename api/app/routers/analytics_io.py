@@ -107,6 +107,39 @@ def get_analytics_dashboard(
         top_products = cur.fetchall()
 
         cur.execute(
+            f"""
+            SELECT p.product_id,
+                   p.name AS name,
+                   b.name AS brand_name,
+                   c.name AS category_name,
+                   COALESCE(s.pairs_sold, 0) AS pairs_sold,
+                   COALESCE(s.revenue, 0) AS revenue,
+                   COALESCE(st.total_stock, 0) AS total_stock
+            FROM products p
+            JOIN brands b ON b.brand_id = p.brand_id
+            JOIN categories c ON c.category_id = p.category_id
+            LEFT JOIN (
+                SELECT product_id,
+                       SUM(pairs_sold) AS pairs_sold,
+                       SUM(net_revenue) AS revenue
+                FROM v_sales_statistics
+                WHERE {where_sql}
+                GROUP BY product_id
+            ) s ON s.product_id = p.product_id
+            LEFT JOIN (
+                SELECT product_id, SUM(stock_quantity) AS total_stock
+                FROM product_variants
+                GROUP BY product_id
+            ) st ON st.product_id = p.product_id
+            WHERE p.is_active = TRUE
+            ORDER BY COALESCE(s.pairs_sold, 0) ASC, COALESCE(s.revenue, 0) ASC, total_stock DESC, p.name ASC
+            LIMIT 7
+            """,
+            params,
+        )
+        least_selling_products = cur.fetchall()
+
+        cur.execute(
             """
             SELECT status_name AS name, COUNT(*) AS count
             FROM v_order_details
@@ -128,6 +161,7 @@ def get_analytics_dashboard(
         "by_category": by_category,
         "by_brand": by_brand,
         "top_products": top_products,
+        "least_selling_products": least_selling_products,
         "by_status": by_status,
     }
 
